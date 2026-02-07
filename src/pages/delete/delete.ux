@@ -1,0 +1,82 @@
+<template>
+  <div class="container">
+    <text class = "text"> {{debug_text}} </text>
+    <input show="{{show_button}}" class="button" type="button" value="delete temp data and exit" @click="onButtonClick" />
+  </div>
+</template>
+
+<script>
+import file from '@system.file';
+import decomp from "../../utils/decompress"
+const app = require('@system.app')
+export default {
+  data: {
+    debug_text : "",
+    show_button : false,
+    meta : null
+  },
+
+  async onReady() {
+    this.debug_text = "loading meta"
+    this.meta = await decomp.LoadMeta("/common/meta.txt")
+    this.show_button = true
+    this.debug_text = "ready"
+  },
+  async onButtonClick() {
+      this.show_button = false
+      try {
+        delete_file((i) => {this.debug_text = `${i}/${this.meta['count']}`}, this.meta['count'])
+        
+      } catch (error) {
+        console.log(error)
+      }
+    
+  },
+  onHide() {
+   
+  }
+}
+
+async function delete_file(after, count){
+  console.log("hi")
+  for (let i = 0; i < count; i++){
+        let fileuri = `internal://files/${i}.jpg`
+        await new Promise ( (resolve, reject) => {
+          file.delete({
+              uri: fileuri,
+              success: function(data) {
+                console.log('handling success')
+                after(i)
+                resolve(0)
+              },
+              fail: function(data, code) {
+                console.log(`handling fail, code = ${code} ${data}`)
+                after(i)
+                resolve(1)
+              }
+          })
+        }) 
+  }
+  app.terminate()
+}
+
+</script>
+
+<style>
+.container {
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  background-color: black;
+  flex-direction: column;
+}
+.text{
+  width: 80%;
+}
+.button {
+    width: 80%;
+    height: 50px;
+    font-size: 25px;
+    color: white;
+  }
+</style>

@@ -1,0 +1,92 @@
+<template>
+  <div class="container">
+    <image  src ="{{ frame_src }}" />
+    <progress class="progress" percent="{{progress_percent}}"></progress> 
+    <text> {{debug_text}} </text>
+    <input class="button" type="button" value="delete" @click="onButtonClick" />
+  </div>
+</template>
+
+<script>
+import audio from "@system.audio"
+import UnzipData from "../../utils/decompress.js"
+const router = require('@system.router')
+export default {
+  data: {
+    progress_percent: 0,
+    debug_text: "", 
+    frame_src : "", 
+    animation_stopper : null,
+  },
+
+  async onReady() {
+    try {
+      this.animation_stopper = await UnzipData.UnzipDataV2(
+        "/common",
+        "internal://files",
+        (index, outuri, metadata) => {
+          this.frame_src = outuri
+          this.progress_percent = 100*index/metadata['count']
+        }, 
+        0, 
+      (msg) => {this.debug_text = msg}
+      )
+      playAudioFile("/common/badapple.mp3")
+    } catch (error) {
+      this.debug_text = String(error)
+    }
+  },
+
+  onHide() {
+    audio.stop()
+    if (this.animation_stopper != null) this.animation_stopper()
+  }, 
+  onButtonClick(){
+    router.replace({uri: '/pages/delete'})
+  }
+}
+
+function playAudioFile(filePath) {
+  audio.stop()
+  audio.src = filePath
+  audio.play()
+  audio.onplay = () => {
+    console.log("Аудио запущено: " + filePath)
+  }
+  audio.loop = true
+  audio.onended = () => {
+    console.log("Аудио завершено")
+  }
+  audio.onerror = (err) => {
+    console.error("Ошибка аудио:", err)
+  }
+}
+
+</script>
+
+<style>
+.container {
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  background-color: black;
+  flex-direction: column;
+}
+.progress {
+  margin-bottom: 10px;
+  stroke-width: 12px;
+  width: 70%;
+  margin: 10px;
+}
+.wait {
+  width: 80%;
+  flex-direction: column;
+  align-items: center;
+}
+.button {
+    width: 40%;
+    height: 50px;
+    font-size: 25px;
+    color: white;
+  }
+</style>
